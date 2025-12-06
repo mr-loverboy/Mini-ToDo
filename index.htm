@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Todo Mini UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #121212; /* Dark background sa labas ng phone */
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Phone Container */
+        .app-wrapper {
+            width: 100%;
+            max-width: 414px; /* Typical large phone width */
+            height: 100%;
+            max-height: 896px;
+            background: linear-gradient(180deg, #dcb5dd 0%, #a450c9 40%, #7508a8 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+
+        @media (min-width: 450px) {
+            .app-wrapper {
+                height: 90vh;
+                border-radius: 30px;
+            }
+        }
+
+        .content-padding {
+            padding: 40px 30px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Text */
+        .top-label {
+            font-size: 14px;
+            color: rgba(0,0,0,0.5);
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-family: 'Times New Roman', serif; /* The exact Serif font in image */
+            font-style: italic;
+            font-weight: 900;
+            font-size: 56px;
+            margin: 0 0 25px 0;
+            color: #000;
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        /* Search Bar */
+        .search-box {
+            background: white;
+            border-radius: 999px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 35px;
+        }
+
+        .search-box svg {
+            width: 24px;
+            height: 24px;
+            stroke: #000;
+            stroke-width: 3;
+            margin-right: 15px;
+        }
+
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 18px;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Lists */
+        h3 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1a1a1a;
+            margin-bottom: 15px;
+            margin-top: 10px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .scroll-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-bottom: 80px; /* Space for FAB */
+            scrollbar-width: none; /* Hide scrollbar Firefox */
+        }
+        .scroll-area::-webkit-scrollbar { display: none; }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            border-radius: 999px; /* Pill shape */
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+        }
+        
+        .task-item:active {
+            transform: scale(0.98);
+        }
+
+        /* Not Completed Style (White Opaque) */
+        .pending {
+            background-color: rgba(255, 255, 255, 0.85);
+            color: #000;
+        }
+
+        /* Completed Style (Purple Transparent) */
+        .completed {
+            background-color: rgba(255, 255, 255, 0.25);
+            color: #000;
+        }
+
+        /* Radio Circle */
+        .circle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #000;
+            margin-right: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        /* Inner dot for completed */
+        .completed .circle {
+            border-width: 2.5px;
+        }
+        .completed .circle::after {
+            content: "";
+            width: 12px;
+            height: 12px;
+            background: #000;
+            border-radius: 50%;
+        }
+
+        /* Floating Action Button (Exact as image) */
+        .fab {
+            position: absolute;
+            bottom: 40px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 2px solid #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent; /* Transparent as per image */
+            cursor: pointer;
+            transition: background 0.2s;
+            z-index: 10;
+        }
+
+        .fab svg {
+            width: 35px;
+            height: 35px;
+            stroke: #000;
+            stroke-width: 1.5; /* Thin sleek stroke */
+        }
+
+        .fab:hover {
+            background: rgba(0,0,0,0.1);
+        }
+
+        /* Modal for Input */
+        .modal-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+        
+        .modal-box {
+            background: white;
+            width: 85%;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            transform: scale(0.9);
+            animation: popUp 0.3s forwards;
+        }
+
+        @keyframes popUp {
+            to { transform: scale(1); }
+        }
+
+        .modal-box input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        
+        .btn-row { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+        .btn-save { background: #7508a8; color: white; }
+        .btn-cancel { background: #eee; color: #333; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <div class="content-padding">
+        <div class="top-label">Todo Mini</div>
+        <h1>To-Do</h1>
+
+        <div class="search-box">
+            <svg viewbox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="11" cy="11" r="7.5"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search">
+        </div>
+
+        <div class="scroll-area">
+            <div id="pendingSection">
+                <h3>Not Completed</h3>
+                <ul id="pendingList"></ul>
+            </div>
+
+            <div id="completedSection">
+                <h3 style="margin-top: 30px;">Completed</h3>
+                <ul id="completedList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="fab" onclick="openModal()">
+        <svg viewbox="0 0 24 24" fill="none">
+            <path d="M12 5V19M5 12H19" stroke="black" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </div>
+
+    <div class="modal-bg" id="modalBg">
+        <div class="modal-box">
+            <h2 style="margin-top:0; font-family:'Times New Roman', serif; font-style:italic;">New Task</h2>
+            <input type="text" id="newTaskInput" placeholder="Enter task...">
+            <div class="btn-row">
+                <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-save" onclick="addTask()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // State
+    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [
+        { id: 1, text: 'Computer Programming 1 exam', completed: false },
+        { id: 2, text: 'Mobile Application Exam', completed: false },
+        { id: 3, text: 'System Integration Architecture', completed: true }
+    ];
+
+    const pendingList = document.getElementById('pendingList');
+    const completedList = document.getElementById('completedList');
+    const searchInput = document.getElementById('searchInput');
+
+    function render(filter = '') {
+        pendingList.innerHTML = '';
+        completedList.innerHTML = '';
+
+        const filtered = tasks.filter(t => t.text.toLowerCase().includes(filter.toLowerCase()));
+
+        filtered.forEach(task => {
+            const li = document.createElement('li');
+            li.className = `task-item ${task.completed ? 'completed' : 'pending'}`;
+            
+            // Delete on right click or long press logic could go here
+            li.oncontextmenu = (e) => {
+                e.preventDefault();
+                if(confirm('Delete?')) deleteTask(task.id);
+            };
+
+            li.onclick = () => toggleTask(task.id);
+
+            li.innerHTML = `
+                <div class="circle"></div>
+                <span>${task.text}</span>
+            `;
+
+            if(task.completed) completedList.appendChild(li);
+            else pendingList.appendChild(li);
+        });
+
+        // Hide headers if empty
+        document.getElementById('pendingSection').style.display = 
+            filtered.some(t => !t.completed) ? 'block' : 'none';
+        
+        document.getElementById('completedSection').style.display = 
+            filtered.some(t => t.completed) ? 'block' : 'none';
+
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+    }
+
+    function toggleTask(id) {
+        const task = tasks.find(t => t.id === id);
+        if(task) {
+            task.completed = !task.completed;
+            render(searchInput.value);
+        }
+    }
+
+    function addTask() {
+        const input = document.getElementById('newTaskInput');
+        if(input.value.trim()) {
+            tasks.push({
+                id: Date.now(),
+                text: input.value,
+                completed: false
+            });
+            input.value = '';
+            closeModal();
+            render(searchInput.value);
+        }
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        render(searchInput.value);
+    }
+
+    // Modal
+    const modal = document.getElementById('modalBg');
+    function openModal() {
+        modal.style.display = 'flex';
+        document.getElementById('newTaskInput').focus();
+    }
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    // Search
+    searchInput.addEventListener('input', (e) => render(e.target.value));
+
+    // Initial Render
+    render();
+</script>
+
+</body>
+</html>
